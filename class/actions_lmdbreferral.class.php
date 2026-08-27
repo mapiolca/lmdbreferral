@@ -356,7 +356,6 @@ class ActionsLmdbReferral
 			return 0;
 		}
 		$langs->load('lmdbreferral@lmdbreferral');
-		$langs->load('commercial');
 		$selected = $this->getActiveReferrerValue((int) $object->id);
 		if (GETPOSTISSET('lmdbreferral_referrer')) {
 			$selected = GETPOST('lmdbreferral_referrer', 'alphanohtml');
@@ -529,7 +528,6 @@ class ActionsLmdbReferral
 
 		print '<script>
 		jQuery(function($) {
-			var isEditContext = '.($excludeSocid > 0 ? 'true' : 'false').';
 			var $wrapper = $("#'.dol_escape_js($wrapperId).'");
 			var $row = $("#'.dol_escape_js($rowId).'");
 			if (!$wrapper.length || !$row.length) {
@@ -544,98 +542,48 @@ class ActionsLmdbReferral
 				return;
 			}
 
-			function normalizeReferralLabel(value) {
-				return $.trim(value).replace(/[:\\s]+$/, "").toLowerCase();
-			}
-
-			var $target = $();
-			if (isEditContext) {
-				var salesLabels = [
-					"'.dol_escape_js($langs->trans('AssignSalesRepresentatives')).'",
-					"'.dol_escape_js($langs->trans('SalesRepresentatives')).'",
-					"'.dol_escape_js($langs->trans('SalesRepresentative')).'",
-					"Assigner des commerciaux",
-					"Assign sales representatives"
-				];
-				$form.find("tr").each(function() {
-					var $candidate = $(this);
-					var label = normalizeReferralLabel($candidate.children("td, th").first().text());
-					for (var i = 0; i < salesLabels.length; i++) {
-						if (label && salesLabels[i] && label === normalizeReferralLabel(salesLabels[i])) {
-							$target = $candidate;
-							return false;
-						}
-					}
-					if (label.indexOf("commercial") !== -1 || label.indexOf("commerciaux") !== -1) {
-						$target = $candidate;
-						return false;
-					}
-				});
-
-				if (!$target.length) {
-					$form.find("select, input").filter(function() {
-						var attrName = String($(this).attr("name") || "");
-						var attrId = String($(this).attr("id") || "");
-						return attrName.indexOf("commercial") !== -1 || attrId.indexOf("commercial") !== -1;
-					}).each(function() {
-						var $tr = $(this).closest("tr");
-						if ($tr.length) {
-							$target = $tr;
-							return false;
-						}
-					});
-				}
-
-				if ($target.length) {
-					$target.after($row.detach());
-					$wrapper.remove();
-					return;
-				}
-			}
-
-			$form.find("select[name=entity], input[name=entity]:not([type=hidden]), #entity, #selectentity").each(function() {
-				var $tr = $(this).closest("tr");
-				if ($tr.length) {
-					$target = $tr;
-					return false;
-				}
-			});
-
-			if (!$target.length) {
-				var entityLabels = ["'.dol_escape_js($langs->trans('Environment')).'", "'.dol_escape_js($langs->trans('Entity')).'"];
-				$form.find("tr").each(function() {
-					var label = $.trim($(this).children("td, th").first().text()).replace(/[:\\s]+$/, "");
-					for (var i = 0; i < entityLabels.length; i++) {
-						if (label && entityLabels[i] && label.toLowerCase() === entityLabels[i].toLowerCase()) {
-							$target = $(this);
-							return false;
-						}
-					}
-				});
-			}
-
-			if ($target.length) {
-				$target.after($row.detach());
-				$wrapper.remove();
-				return;
-			}
-
 			var $nativeTable = $wrapper.nextAll("table.border.centpercent").first();
 			if (!$nativeTable.length) {
 				$nativeTable = $form.find("table.border.centpercent").not($wrapper.find("table")).first();
 			}
-			var $firstNativeRow = $nativeTable.children("tbody").children("tr").add($nativeTable.children("tr")).first();
-			if ($firstNativeRow.length) {
-				$firstNativeRow.before($row.detach());
+			if (!$nativeTable.length) {
+				return;
+			}
+
+			var $postExtrafieldsRow = $nativeTable.find("tr").filter(function() {
+				var $candidate = $(this);
+				if ($candidate.hasClass("morefieldsbis") && $candidate.hasClass("tdsmallheight")) {
+					return true;
+				}
+
+				return $candidate.find("input, select, textarea").filter(function() {
+					var fieldName = String($(this).attr("name") || "");
+					var fieldId = String($(this).attr("id") || "");
+
+					return fieldName === "parent_company_id"
+						|| fieldName === "commercial"
+						|| fieldName === "commercial[]"
+						|| fieldName === "webservices_url"
+						|| fieldId === "photoinput";
+				}).length > 0;
+			}).first();
+
+			if ($postExtrafieldsRow.length) {
+				$postExtrafieldsRow.before($row.detach());
 				$wrapper.remove();
 				return;
 			}
 
-			var $nameRow = $form.find("#name").first().closest("tr");
-			if ($nameRow.length) {
-				$nameRow.before($row.detach());
+			var $lastExtrafieldRow = $nativeTable.find("[name^=options_]").last().closest("tr");
+			if ($lastExtrafieldRow.length) {
+				$lastExtrafieldRow.after($row.detach());
 				$wrapper.remove();
+				return;
 			}
+
+			var $nativeTableBody = $nativeTable.children("tbody").first();
+			($nativeTableBody.length ? $nativeTableBody : $nativeTable).append($row.detach());
+			$wrapper.remove();
 		});
 		</script>';
 	}

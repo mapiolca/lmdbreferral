@@ -760,7 +760,7 @@ function lmdbreferralParseReferrerValue($value)
  */
 function lmdbreferralSelectReferrer($htmlname, $selected = '', $excludeSocid = 0)
 {
-	global $db, $conf, $langs;
+	global $db, $langs;
 
 	$out = '<select class="flat minwidth300" name="'.dol_escape_htmltag($htmlname).'" id="'.dol_escape_htmltag($htmlname).'">';
 	$out .= '<option value="">&nbsp;</option>';
@@ -774,14 +774,14 @@ function lmdbreferralSelectReferrer($htmlname, $selected = '', $excludeSocid = 0
 			$sql .= ' AND rowid <> '.((int) $excludeSocid);
 		}
 		$sql .= ' ORDER BY nom ASC';
-		$sql .= $db->plimit(500);
 		$resql = $db->query($sql);
-		if ($resql && $db->num_rows($resql) > 0) {
+		if ($resql) {
 			while ($obj = $db->fetch_object($resql)) {
 				$value = 'soc:'.((int) $obj->rowid);
 				$label = $langs->trans('ThirdParty').' - '.$obj->name;
 				$out .= '<option value="'.$value.'"'.($selected === $value ? ' selected' : '').'>'.dol_escape_htmltag($label).'</option>';
 			}
+			$db->free($resql);
 		}
 	}
 
