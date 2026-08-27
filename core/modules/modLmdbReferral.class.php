@@ -33,7 +33,7 @@ class modLmdbReferral extends DolibarrModules
 		$this->descriptionlong = 'ModuleLmdbReferralDescLong';
 		$this->editor_name = 'Les Métiers du Bâtiment';
 		$this->editor_url = 'lesmetiersdubatiment.fr';
-		$this->version = '1.0.0';
+		$this->version = '1.0.1';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-handshake';
 
